@@ -17,7 +17,7 @@ const CONFIG = {
     /** Префикс для всех CSS-классов окрашивания */
     CLASS_PREFIX: 'mscp',
 
-    /** Ключ для хранения настроек в localStorage */
+    /** Ключ настройки в хранилище Tampermonkey */
     STORAGE_KEY: 'MSCP',
 
     /**

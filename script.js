@@ -1,14 +1,15 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_19-02-04
+// @version      2026-12-03_19-05-17
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mosreg.ru
 // @updateURL    https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
 // @downloadURL  https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
-// @grant        none
+// @grant        GM_getValue
+// @grant        GM_setValue
 // ==/UserScript==
 
 (function () {
@@ -22,7 +23,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_19-02-04';
+const VERSION = '2026-12-03_19-05-17';
 
 /**
  * Основная конфигурация скрипта
@@ -32,7 +33,7 @@ const CONFIG = {
     /** Префикс для всех CSS-классов окрашивания */
     CLASS_PREFIX: 'mscp',
 
-    /** Ключ для хранения настроек в localStorage */
+    /** Ключ настройки в хранилище Tampermonkey */
     STORAGE_KEY: 'MSCP',
 
     /**
@@ -511,17 +512,76 @@ function findJournalClass(text) {
 
 
 // ============================================================
+// ХРАНИЛИЩЕ НАСТРОЕК
+// ============================================================
+// Настройки лежат в хранилище Tampermonkey (GM_setValue), а не в localStorage сайта:
+// сайт при своих обновлениях очищает localStorage, и настройки пользователя пропадали.
+// localStorage остаётся запасным вариантом: старые версии скрипта и запуск без Tampermonkey.
+
+/**
+ * Читает сохранённое значение
+ * - Сначала хранилище Tampermonkey: оно живёт отдельно от страницы и не пропадает при чистке сайта
+ * - Затем localStorage; найденное там значение (настройки старой версии) переносится в хранилище
+ * @param {string} key - ключ
+ * @returns {string|null} сохранённое значение или null
+ */
+function readStored(key) {
+    try {
+        if (typeof GM_getValue === 'function') {
+            const value = GM_getValue(key, null);
+            if (value !== null && value !== undefined) return value;
+        }
+    } catch (error) {
+        console.error('Не удалось прочитать хранилище Tampermonkey:', error);
+    }
+
+    let legacy = null;
+    try {
+        legacy = localStorage.getItem(key);
+    } catch (error) {
+        return null;
+    }
+
+    if (legacy !== null && typeof GM_setValue === 'function') writeStored(key, legacy);
+    return legacy;
+}
+
+/**
+ * Записывает значение в хранилище Tampermonkey, без него — в localStorage
+ * @param {string} key - ключ
+ * @param {string} value - значение
+ * @returns {void}
+ */
+function writeStored(key, value) {
+    try {
+        if (typeof GM_setValue === 'function') {
+            GM_setValue(key, value);
+            return;
+        }
+    } catch (error) {
+        console.error('Не удалось сохранить в хранилище Tampermonkey:', error);
+    }
+
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        console.error('Ошибка сохранения настроек:', error);
+    }
+}
+
+
+// ============================================================
 // НАСТРОЙКИ: хранение и применение (средний балл по теме)
 // ============================================================
 
 /**
- * Загружает настройки из localStorage
+ * Загружает настройки из хранилища (Tampermonkey, запасной вариант — localStorage)
  * Объединяет с DEFAULT_SETTINGS для заполнения отсутствующих полей
  * @returns {Object} Объект с настройками
  */
 function loadSettings() {
     try {
-        const settings = localStorage.getItem(CONFIG.STORAGE_KEY);
+        const settings = readStored(CONFIG.STORAGE_KEY);
         const savedSettings = settings ? JSON.parse(settings) : {};
         return { ...DEFAULT_SETTINGS, ...savedSettings };
     } catch (error) {
@@ -531,13 +591,13 @@ function loadSettings() {
 }
 
 /**
- * Сохраняет настройки в localStorage
+ * Сохраняет настройки в хранилище (Tampermonkey, запасной вариант — localStorage)
  * @param {Object} settings - объект с настройками для сохранения
  * @returns {void}
  */
 function saveSettings(settings) {
     try {
-        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(settings));
+        writeStored(CONFIG.STORAGE_KEY, JSON.stringify(settings));
     } catch (error) {
         console.error('Ошибка сохранения настроек:', error);
     }
@@ -3818,7 +3878,7 @@ const ColleagueApi = {
      */
     loadFavorites() {
         try {
-            const saved = JSON.parse(localStorage.getItem(CONFIG.COLLEAGUES.FAVORITES_KEY));
+            const saved = JSON.parse(readStored(CONFIG.COLLEAGUES.FAVORITES_KEY));
             return {
                 ids: saved?.ids ?? [],
                 last: saved?.last ?? null,
@@ -3837,7 +3897,7 @@ const ColleagueApi = {
      */
     saveFavorites(favorites) {
         try {
-            localStorage.setItem(CONFIG.COLLEAGUES.FAVORITES_KEY, JSON.stringify(favorites));
+            writeStored(CONFIG.COLLEAGUES.FAVORITES_KEY, JSON.stringify(favorites));
         } catch (error) {
             console.error('Ошибка сохранения списка учителей:', error);
         }
@@ -6859,7 +6919,7 @@ function createScheduleTab(currentSettings) {
 
 /**
  * Создаёт вкладку "Комментарии": свои кнопки быстрых комментариев и сохранение оценки кнопкой
- * Кнопки хранятся в настройках (localStorage) и показываются в карточке оценки
+ * Кнопки хранятся в настройках (хранилище Tampermonkey) и показываются в карточке оценки
  * @param {Object} currentSettings - текущие настройки
  * @returns {HTMLElement} DOM-элемент вкладки
  */
@@ -7256,10 +7316,10 @@ function showModal() {
  * - Случайный режим: все присутствующие равновероятны; отсутствующие сегодня не выбираются в обоих режимах
  * - За день можно выбирать много раз, но одного ученика дважды нельзя: названные хранятся по группе и дню
  * - Нажатие на кнопку при подсвеченной строке снимает подсветку (ученик остаётся названным), следующее выбирает нового
- * - Состояние дня хранится в localStorage, поэтому не пропадает при перезагрузке страницы
+ * - Состояние дня хранится в хранилище Tampermonkey, поэтому не пропадает при перезагрузке страницы
  */
 const StudentPicker = {
-    /** Ключ localStorage с выбором дня */
+    /** Ключ хранилища с выбором дня */
     STORAGE_KEY: 'MSCP_pick',
 
     /** Оценка не старше стольких дней учитывается в давности: дальше давность перестаёт расти */
@@ -7310,7 +7370,7 @@ const StudentPicker = {
         const empty = { group: this.groupId(), date: ColleagueApi.isoDate(new Date()), picked: [], active: null };
 
         try {
-            const saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
+            const saved = JSON.parse(readStored(this.STORAGE_KEY) || 'null');
             return saved?.group === empty.group && saved.date === empty.date ? { ...empty, ...saved } : empty;
         } catch (error) {
             return empty;
@@ -7324,7 +7384,7 @@ const StudentPicker = {
      */
     saveState(state) {
         try {
-            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
+            writeStored(this.STORAGE_KEY, JSON.stringify(state));
         } catch (error) {
             console.error('Не удалось сохранить выбор ученика:', error);
         }

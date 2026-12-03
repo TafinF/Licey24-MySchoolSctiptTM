@@ -3,13 +3,13 @@
 // ============================================================
 
 /**
- * Загружает настройки из localStorage
+ * Загружает настройки из хранилища (Tampermonkey, запасной вариант — localStorage)
  * Объединяет с DEFAULT_SETTINGS для заполнения отсутствующих полей
  * @returns {Object} Объект с настройками
  */
 function loadSettings() {
     try {
-        const settings = localStorage.getItem(CONFIG.STORAGE_KEY);
+        const settings = readStored(CONFIG.STORAGE_KEY);
         const savedSettings = settings ? JSON.parse(settings) : {};
         return { ...DEFAULT_SETTINGS, ...savedSettings };
     } catch (error) {
@@ -19,13 +19,13 @@ function loadSettings() {
 }
 
 /**
- * Сохраняет настройки в localStorage
+ * Сохраняет настройки в хранилище (Tampermonkey, запасной вариант — localStorage)
  * @param {Object} settings - объект с настройками для сохранения
  * @returns {void}
  */
 function saveSettings(settings) {
     try {
-        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(settings));
+        writeStored(CONFIG.STORAGE_KEY, JSON.stringify(settings));
     } catch (error) {
         console.error('Ошибка сохранения настроек:', error);
     }

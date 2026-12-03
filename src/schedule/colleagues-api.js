@@ -178,7 +178,7 @@ const ColleagueApi = {
      */
     loadFavorites() {
         try {
-            const saved = JSON.parse(localStorage.getItem(CONFIG.COLLEAGUES.FAVORITES_KEY));
+            const saved = JSON.parse(readStored(CONFIG.COLLEAGUES.FAVORITES_KEY));
             return {
                 ids: saved?.ids ?? [],
                 last: saved?.last ?? null,
@@ -197,7 +197,7 @@ const ColleagueApi = {
      */
     saveFavorites(favorites) {
         try {
-            localStorage.setItem(CONFIG.COLLEAGUES.FAVORITES_KEY, JSON.stringify(favorites));
+            writeStored(CONFIG.COLLEAGUES.FAVORITES_KEY, JSON.stringify(favorites));
         } catch (error) {
             console.error('Ошибка сохранения списка учителей:', error);
         }

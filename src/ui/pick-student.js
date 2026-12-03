@@ -12,10 +12,10 @@
  * - Случайный режим: все присутствующие равновероятны; отсутствующие сегодня не выбираются в обоих режимах
  * - За день можно выбирать много раз, но одного ученика дважды нельзя: названные хранятся по группе и дню
  * - Нажатие на кнопку при подсвеченной строке снимает подсветку (ученик остаётся названным), следующее выбирает нового
- * - Состояние дня хранится в localStorage, поэтому не пропадает при перезагрузке страницы
+ * - Состояние дня хранится в хранилище Tampermonkey, поэтому не пропадает при перезагрузке страницы
  */
 const StudentPicker = {
-    /** Ключ localStorage с выбором дня */
+    /** Ключ хранилища с выбором дня */
     STORAGE_KEY: 'MSCP_pick',
 
     /** Оценка не старше стольких дней учитывается в давности: дальше давность перестаёт расти */
@@ -66,7 +66,7 @@ const StudentPicker = {
         const empty = { group: this.groupId(), date: ColleagueApi.isoDate(new Date()), picked: [], active: null };
 
         try {
-            const saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
+            const saved = JSON.parse(readStored(this.STORAGE_KEY) || 'null');
             return saved?.group === empty.group && saved.date === empty.date ? { ...empty, ...saved } : empty;
         } catch (error) {
             return empty;
@@ -80,7 +80,7 @@ const StudentPicker = {
      */
     saveState(state) {
         try {
-            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
+            writeStored(this.STORAGE_KEY, JSON.stringify(state));
         } catch (error) {
             console.error('Не удалось сохранить выбор ученика:', error);
         }
