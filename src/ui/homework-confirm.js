@@ -58,13 +58,20 @@ const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-id="Footer.homework_creat
  */
 function handleHomeworkDescription(button) {
     if (button.dataset.mscpHandled) return;
+    if (!loadSettings().homeworkAutoDescription) return;
     button.dataset.mscpHandled = '1';
 
-    if (loadSettings().homeworkAutoDescription) {
-        setTimeout(() => {
-            if (button.isConnected && !button.disabled) button.click();
-        }, 0);
-    }
+    // Кнопка может появиться ещё выключенной: ждём, пока станет доступной, но не дольше 3 секунд
+    let attempts = 0;
+    const clickWhenReady = () => {
+        if (!button.isConnected) return;
+        if (button.disabled && attempts++ < 30) {
+            setTimeout(clickWhenReady, 100);
+            return;
+        }
+        if (!button.disabled) button.click();
+    };
+    setTimeout(clickWhenReady, 0);
 }
 
 /**

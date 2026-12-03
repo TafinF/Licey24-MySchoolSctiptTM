@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_21-35-19
+// @version      2026-12-03_21-41-19
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
@@ -23,7 +23,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_21-35-19';
+const VERSION = '2026-12-03_21-41-19';
 
 /**
  * Основная конфигурация скрипта
@@ -2646,13 +2646,20 @@ const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-id="Footer.homework_creat
  */
 function handleHomeworkDescription(button) {
     if (button.dataset.mscpHandled) return;
+    if (!loadSettings().homeworkAutoDescription) return;
     button.dataset.mscpHandled = '1';
 
-    if (loadSettings().homeworkAutoDescription) {
-        setTimeout(() => {
-            if (button.isConnected && !button.disabled) button.click();
-        }, 0);
-    }
+    // Кнопка может появиться ещё выключенной: ждём, пока станет доступной, но не дольше 3 секунд
+    let attempts = 0;
+    const clickWhenReady = () => {
+        if (!button.isConnected) return;
+        if (button.disabled && attempts++ < 30) {
+            setTimeout(clickWhenReady, 100);
+            return;
+        }
+        if (!button.disabled) button.click();
+    };
+    setTimeout(clickWhenReady, 0);
 }
 
 /**
@@ -6930,6 +6937,12 @@ const SETTINGS_TABS = [
         build: createScheduleTab
     },
     {
+        id: 'homework',
+        label: 'ДЗ',
+        isAvailable: () => true,
+        build: createHomeworkTab
+    },
+    {
         id: 'comments',
         label: 'Комментарии',
         isAvailable: () => true,
@@ -7136,6 +7149,19 @@ function createScheduleTab(currentSettings) {
     };
     tab.addEventListener('change', syncLook);
     tab.appendChild(styleSection);
+    syncLook();
+
+    return tab;
+}
+
+/**
+ * Создаёт вкладку "ДЗ": подтверждения при выдаче и параметры окна "Уроки дня"
+ * @param {Object} currentSettings - текущие настройки
+ * @returns {HTMLElement} DOM-элемент вкладки
+ */
+function createHomeworkTab(currentSettings) {
+    const tab = document.createElement('div');
+
     tab.appendChild(createSection(
         'Выдача домашнего задания',
         createSwitchRow(
@@ -7163,7 +7189,6 @@ function createScheduleTab(currentSettings) {
             currentSettings.homeworkFillAll === true
         )
     ));
-    syncLook();
 
     return tab;
 }

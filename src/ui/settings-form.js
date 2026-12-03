@@ -20,6 +20,12 @@ const SETTINGS_TABS = [
         build: createScheduleTab
     },
     {
+        id: 'homework',
+        label: 'ДЗ',
+        isAvailable: () => true,
+        build: createHomeworkTab
+    },
+    {
         id: 'comments',
         label: 'Комментарии',
         isAvailable: () => true,
@@ -226,6 +232,19 @@ function createScheduleTab(currentSettings) {
     };
     tab.addEventListener('change', syncLook);
     tab.appendChild(styleSection);
+    syncLook();
+
+    return tab;
+}
+
+/**
+ * Создаёт вкладку "ДЗ": подтверждения при выдаче и параметры окна "Уроки дня"
+ * @param {Object} currentSettings - текущие настройки
+ * @returns {HTMLElement} DOM-элемент вкладки
+ */
+function createHomeworkTab(currentSettings) {
+    const tab = document.createElement('div');
+
     tab.appendChild(createSection(
         'Выдача домашнего задания',
         createSwitchRow(
@@ -253,7 +272,6 @@ function createScheduleTab(currentSettings) {
             currentSettings.homeworkFillAll === true
         )
     ));
-    syncLook();
 
     return tab;
 }

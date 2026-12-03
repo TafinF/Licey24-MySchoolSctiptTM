@@ -227,7 +227,7 @@ def main():
         # ----- журнал: окраска, подсказка, шапка, настройки
         context = browser.new_context(viewport={"width": 1320, "height": 760}, locale="ru-RU", color_scheme="light")
         context.route(re.compile(r"https://authedu\.mosreg\.ru/.*"), route_handler)
-        seed(context, {**base, "commentPresets": ["Ответ у доски", "Проверка ДЗ", "Активная работа"], "commentFinishWithButton": True})
+        seed(context, {**base, "showPickButton": True, "commentPresets": ["Ответ у доски", "Проверка ДЗ", "Активная работа"], "commentFinishWithButton": True})
         page = context.new_page()
         page.goto(JOURNAL_URL)
         page.wait_for_selector(".mscp-button")
@@ -268,11 +268,12 @@ def main():
         page.locator(".mscp-button-box button").click()
         page.wait_for_selector(".mscp-modal-window")
         for tab, name in (("journal", "08-settings-journal"), ("schedule", "09-settings-schedule"),
+                          ("homework", "09-settings-homework"),
                           ("comments", "10-settings-comments"), ("access", "11-settings-token")):
             page.locator(f'.mscp-nav-item[data-tab="{tab}"]').click()
             page.wait_for_timeout(200)
             shot(page, name)
-            if tab in ("journal", "schedule"):
+            if tab in ("journal", "schedule", "homework"):
                 page.evaluate("document.querySelector('.mscp-modal-content').scrollTop = 99999")
                 page.wait_for_timeout(200)
                 shot(page, name + "-2")
