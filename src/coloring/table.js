@@ -14,7 +14,7 @@ function colorizeTable(tableBody) {
     Utils.clearColoring(tableBody);
 
     const modeElement = document.querySelector(CONFIG.SELECTORS.MODAL_TRIGGER);
-    const modeTitle = modeElement?.getAttribute('data-test-component');
+    const modeTitle = Utils.testAttribute(modeElement);
     const isSummaryMode = modeTitle === 'JournalControlPanelView-journalResults';
 
     const colorizeRow = isSummaryMode ? colorizeSummaryRow : colorizeStandardRow;

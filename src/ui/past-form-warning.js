@@ -3,7 +3,8 @@
 // ============================================================
 
 /** Карточки оценки: быстрая (всплывающая) и расширенная (боковая) */
-const MARK_CARD_SELECTOR = '[data-test-component$="-FastPopup"], [data-test-component$="-AdvancedSidePage-sidePage"]';
+const MARK_CARD_SELECTOR = '[data-test-id$="-FastPopup"], [data-test-id$="-AdvancedSidePage-sidePage"], '
+    + '[data-test-component$="-FastPopup"], [data-test-component$="-AdvancedSidePage-sidePage"]';
 
 /** @type {Map<number, Promise<string|null>>} Номер урока -> дата урока ГГГГ-ММ-ДД (запрос делается один раз на урок) */
 const lessonDateCache = new Map();
@@ -15,8 +16,8 @@ const lessonDateCache = new Map();
  * @returns {string[]} Названия форм
  */
 function getCardForms(card) {
-    return [...card.querySelectorAll('[data-test-component$="selectSingleWrapper"]')]
-        .filter(select => /controlform/i.test(select.getAttribute('data-test-component')))
+    return [...card.querySelectorAll('[data-test-id$="selectSingleWrapper"], [data-test-component$="selectSingleWrapper"]')]
+        .filter(select => /controlform/i.test(Utils.testAttribute(select) ?? ''))
         .map(select => select.innerText.split('\n')[0].trim())
         .filter(Boolean);
 }
@@ -38,7 +39,7 @@ function findRestrictedForm(card) {
  * @returns {Promise<string|null>} Дата ГГГГ-ММ-ДД или null, если определить не удалось
  */
 function getCardLessonDate(card) {
-    const lessonId = Number(card.getAttribute('data-test-component').match(/^markCellAlteration-\d+_(\d+)_/)?.[1]);
+    const lessonId = Number((Utils.testAttribute(card) ?? '').match(/^markCellAlteration-\d+_(\d+)_/)?.[1]);
     const session = ColleagueApi.session();
     if (!lessonId || !session) return Promise.resolve(null);
 

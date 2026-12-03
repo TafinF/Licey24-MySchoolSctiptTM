@@ -212,7 +212,7 @@ const ScheduleCompact = {
         }
 
         // Значки урока и ДЗ: сайт показывает либо блок под названием, либо блок внутри него
-        const hasBadges = element => element.querySelector('[data-test-component$="badgeStatus"]');
+        const hasBadges = element => element.querySelector('[data-test-id$="badgeStatus"], [data-test-component$="badgeStatus"]');
         const outerIcons = [...root.children].slice(2).filter(hasBadges);
         const innerIcons = [...nameBox.children].filter(child => child.tagName === 'DIV' && hasBadges(child));
 
@@ -285,7 +285,7 @@ const ScheduleCompact = {
                 grid-column: 1;
             }
             body.mscp-compact .mscp-sch-slot > div,
-            body.mscp-compact .mscp-sch-slot > div > [data-test-component] {
+            body.mscp-compact .mscp-sch-slot > div > :is([data-test-id], [data-test-component]) {
                 height: 100% !important;
                 box-sizing: border-box;
             }
@@ -348,7 +348,7 @@ const ScheduleCompact = {
                 min-height: 0 !important;
                 gap: calc(4px * var(--mscp-u, 1));
             }
-            body.mscp-compact :is(.mscp-sch-icons, .mscp-sch-icons-inline) [data-test-component$="badgeStatus"] {
+            body.mscp-compact :is(.mscp-sch-icons, .mscp-sch-icons-inline) :is([data-test-id$="badgeStatus"], [data-test-component$="badgeStatus"]) {
                 width: calc(21px * var(--mscp-u, 1)) !important;
                 height: calc(21px * var(--mscp-u, 1)) !important;
                 padding: calc(3px * var(--mscp-u, 1)) !important;

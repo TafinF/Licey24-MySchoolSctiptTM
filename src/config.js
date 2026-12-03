@@ -31,32 +31,37 @@ const CONFIG = {
         'Физическая культура'
     ],
 
-    /** CSS-селекторы для поиска элементов на странице */
+    /**
+     * CSS-селекторы для поиска элементов на странице
+     * Сайт переименовал data-test-component в data-test-id; старый атрибут оставлен
+     * вторым вариантом на случай постепенного перехода
+     */
     SELECTORS: {
-        MODAL_TRIGGER: '.FDJEFXkDpWhBLZDxnInU.hGtB0oSuryeRiAS2J57Y.Qp8HUr00NXY26hlHOZwb.cbtxLJutW4h15oSu11WO.IfMLW0irD86BmgWhT8FP.C0qHlb4C7fAcYrnlODD0.false.NxJu2UTTgygYiAOvhTvC.IFkWdTtYw_C_ncCuZmUF.Cb3mMUc4RqGu4myaBrNy',
-        /** Контейнер названия журнала: префикс data-test-component у сайта бывает "undefined-", поэтому ищем по окончанию */
-        PARENT_BUTTON_CONTAINER: '[data-test-component$="subheaderTitle-titleContainer"]',
+        /** Активный вид журнала: у выбранной кнопки в списке классов есть токен "false" */
+        MODAL_TRIGGER: '[data-test-id^="JournalControlPanelView-"][class~="false"]',
+        /** Контейнер названия журнала: префикс у сайта бывает "undefined-", поэтому ищем по окончанию */
+        PARENT_BUTTON_CONTAINER: '[data-test-id$="subheaderTitle-titleContainer"], [data-test-component$="subheaderTitle-titleContainer"]',
         /** Заголовок журнала внутри контейнера: сайт выводит <h5> или <h6> в зависимости от размера подзаголовка */
         JOURNAL_TITLE: 'h5, h6',
         /** Кнопка открытия штатной панели настроек журнала */
-        SETTINGS_BUTTON: '[data-test-component="JournalLayersPopupSettings"]',
+        SETTINGS_BUTTON: '[data-test-id="JournalLayersPopupSettings"], [data-test-component="JournalLayersPopupSettings"]',
         /** Переключатели "Дополнительно" в панели настроек (по порядку: по теме, по периоду, выбывшие) */
-        SETTINGS_TOGGLE: 'input[data-test-component="settingsSidePageToggleGridSettings"]',
+        SETTINGS_TOGGLE: 'input[data-test-id="settingsSidePageToggleGridSettings"], input[data-test-component="settingsSidePageToggleGridSettings"]',
         /** Кнопка "Сохранить" в панели настроек */
-        SETTINGS_SAVE: 'button[data-test-component="settingsSidePage"]',
+        SETTINGS_SAVE: 'button[data-test-id="settingsSidePage"], button[data-test-component="settingsSidePage"]',
         /** Кнопка закрытия панели настроек */
-        SETTINGS_CLOSE: 'button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
+        SETTINGS_CLOSE: 'button[data-test-id="settingsSidePage-iconButtonInPopover-iconButtonComponent"], button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
         MAIN_SECTION: 'main',
         JOURNAL_TABLE: 'table',
-        LESSON_CELL: '[data-test-component^="scheduleLessonCell"]',
+        LESSON_CELL: '[data-test-id^="scheduleLessonCell"], [data-test-component^="scheduleLessonCell"]',
         /** Карточка урока в недельном расписании */
-        SCHEDULE_CARD: '[data-test-component^="scheduleDay-"][data-test-component*="-Card-"]',
+        SCHEDULE_CARD: '[data-test-id^="scheduleDay-"][data-test-id*="-Card-"], [data-test-component^="scheduleDay-"][data-test-component*="-Card-"]',
         /** Кнопка "предыдущая неделя" в шапке расписания */
-        SCHEDULE_WEEK_PREV: '[data-test-component="scheduleHeaderPrevWeek"]',
+        SCHEDULE_WEEK_PREV: '[data-test-id="scheduleHeaderPrevWeek"], [data-test-component="scheduleHeaderPrevWeek"]',
         /** Подпись выбранной недели в шапке расписания ("26 - 01 ноября 2026 года") */
-        SCHEDULE_WEEK_LABEL: '[data-test-component="scheduleHeaderPopperDateLeftOn"]',
-        /** Кнопка календаря в верхней белой полосе сайта */
-        CALENDAR_BUTTON: 'button[data-test-component="appBarCalendarToggle"]'
+        SCHEDULE_WEEK_LABEL: '[data-test-id="scheduleHeaderPopperDateLeftOn"], [data-test-component="scheduleHeaderPopperDateLeftOn"]',
+        /** Кнопка календаря в верхней белой полосе сайта (подставляется в CSS, поэтому один селектор) */
+        CALENDAR_BUTTON: 'button[data-test-id="appBarCalendarToggle"]'
     },
 
     /** URL-паттерн страницы расписания уроков */
@@ -95,7 +100,7 @@ const CONFIG = {
      */
     CONTROL_FORMS: {
         /** Подпись формы контроля (сокращение) в шапке журнала; классы на сайте хешированные и меняются, атрибут стабилен */
-        SPAN_SELECTOR: 'thead [data-test-component^="controlFormContentHeadCell"] span',
+        SPAN_SELECTOR: 'thead [data-test-id^="controlFormContentHeadCell"] span, thead [data-test-component^="controlFormContentHeadCell"] span',
         /**
          * Формы, оценку по которым можно ставить и менять только в день урока, — сокращения из шапки журнала
          * Это формы из SAME_DAY_FORMS проекта school-journal; сокращения взяты из справочника сайта

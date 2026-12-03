@@ -89,7 +89,7 @@ function parseLessonCard(card) {
     }
 
     const statusOf = kind => {
-        const badge = card.querySelector(`[data-test-component$="${kind}-badgeStatus"]`);
+        const badge = card.querySelector(`[data-test-id$="${kind}-badgeStatus"], [data-test-component$="${kind}-badgeStatus"]`);
         const target = badge?.querySelector('svg') ?? badge;
         return target ? lessonStatusFromColor(getComputedStyle(target).color) : 'wait';
     };

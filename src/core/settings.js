@@ -80,6 +80,7 @@ async function hideAverageMarkTopicInUi() {
         const styleEl = document.createElement('style');
         styleEl.id = styleId;
         styleEl.textContent = `
+            body.mscp-silent-settings > div[data-test-id="settingsSidePage"],
             body.mscp-silent-settings > div[data-test-component="settingsSidePage"] {
                 visibility: hidden !important;
             }

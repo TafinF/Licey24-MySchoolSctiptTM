@@ -23,8 +23,8 @@ function countLessonsInTrimester(tableHead) {
     const lessonCells = tableHead.querySelectorAll(CONFIG.SELECTORS.LESSON_CELL);
 
     lessonCells.forEach(cell => {
-        const lessonId = cell.getAttribute('data-test-component').split('-')[1];
-        lessons.add(lessonId);
+        const lessonId = Utils.testAttribute(cell)?.split('-')[1];
+        if (lessonId) lessons.add(lessonId);
     });
 
     return lessons.size;

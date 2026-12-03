@@ -28,7 +28,9 @@ function getCommentPresets(settings) {
 }
 
 /** Поля комментария в карточках оценки: быстрой (всплывающей) и расширенной (боковой) */
-const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-component^="markFastCard"], '
+const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-id^="markFastCard"], '
+    + 'textarea[name="comment"][data-test-id^="AdvancedMarkCard"], '
+    + 'textarea[name="comment"][data-test-component^="markFastCard"], '
     + 'textarea[name="comment"][data-test-component^="AdvancedMarkCard"]';
 
 /**
@@ -38,10 +40,10 @@ const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-component^
  * @returns {void}
  */
 function saveFastCard(textarea) {
-    const fast = textarea.closest('[data-test-component$="-FastPopup"]');
-    const advanced = textarea.closest('[data-test-component$="-AdvancedSidePage-sidePage"]');
-    const saveButton = fast?.querySelector('[data-test-component="FastSave"]')
-        ?? advanced?.querySelector('[data-test-component="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"]');
+    const fast = textarea.closest('[data-test-id$="-FastPopup"], [data-test-component$="-FastPopup"]');
+    const advanced = textarea.closest('[data-test-id$="-AdvancedSidePage-sidePage"], [data-test-component$="-AdvancedSidePage-sidePage"]');
+    const saveButton = fast?.querySelector('[data-test-id="FastSave"], [data-test-component="FastSave"]')
+        ?? advanced?.querySelector('[data-test-id="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"], [data-test-component="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"]');
     if (saveButton && !saveButton.disabled) saveButton.click();
 }
 
@@ -53,7 +55,7 @@ function saveFastCard(textarea) {
  * @returns {void}
  */
 function addCommentButtons(textarea) {
-    const container = textarea.closest('[data-test-component$="InputSharedContainerInTextAreaComponent"]');
+    const container = textarea.closest('[data-test-id$="InputSharedContainerInTextAreaComponent"], [data-test-component$="InputSharedContainerInTextAreaComponent"]');
     if (!container || container.dataset.mscpPresets) return;
     container.dataset.mscpPresets = '1';
 

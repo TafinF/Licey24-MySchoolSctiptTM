@@ -10,12 +10,12 @@
 const HOMEWORK_CONFIRM_DIALOGS = [
     {
         /** "Изменение состава учащихся" при выборе "Выборочно" */
-        selector: '[data-test-component="LIHomeworkAlertConfirm-confirm"]',
+        selector: '[data-test-id="LIHomeworkAlertConfirm-confirm"], [data-test-component="LIHomeworkAlertConfirm-confirm"]',
         setting: 'homeworkAutoConfirm'
     },
     {
         /** "Выдача домашнего задания ученикам" после кнопки "Выдать задание" */
-        selector: '[data-test-component="HTManagerFooterAlertConfirmAddingHomeTask-confirm"]',
+        selector: '[data-test-id="HTManagerFooterAlertConfirmAddingHomeTask-confirm"], [data-test-component="HTManagerFooterAlertConfirmAddingHomeTask-confirm"]',
         setting: 'homeworkAutoIssue'
     }
 ];
@@ -48,7 +48,7 @@ function handleHomeworkConfirm(confirmButton, setting) {
 }
 
 /** Кнопка "Открыть описание" в окне прикрепления материалов к домашнему заданию */
-const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-component="Footer.homework_creation"]';
+const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-id="Footer.homework_creation"], [data-test-component="Footer.homework_creation"]';
 
 /**
  * Нажимает "Открыть описание" в окне прикрепления материалов, если включена настройка

@@ -73,14 +73,23 @@ const Utils = {
     },
 
     /**
-     * Проверяет, имеет ли ячейка атрибут data-test-component с определённым значением
+     * Значение тестового атрибута элемента: сайт переименовал data-test-component в data-test-id
+     * @param {HTMLElement} element - элемент для проверки
+     * @returns {string|null} Значение data-test-id или старого data-test-component
+     */
+    testAttribute(element) {
+        return element?.getAttribute('data-test-id') ?? element?.getAttribute('data-test-component') ?? null;
+    },
+
+    /**
+     * Проверяет, имеет ли ячейка тестовый атрибут с определённым значением
      * @param {HTMLElement} cell - ячейка для проверки
      * @param {string} value - значение для поиска в атрибуте
      * @returns {boolean} true, если атрибут содержит значение
      */
     hasTestAttribute(cell, value) {
-        const attr = cell.getAttribute('data-test-component');
-        return attr && attr.includes(value);
+        const attr = this.testAttribute(cell);
+        return !!attr && attr.includes(value);
     }
 };
 

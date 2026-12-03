@@ -404,7 +404,7 @@ const ScheduleLayout = {
 
         prev.closest('header')?.classList.add('mscp-sch-header');
 
-        const row = document.querySelector('[data-test-component="scheduleHeaderSettingsView"]') ?? prev;
+        const row = document.querySelector('[data-test-id="scheduleHeaderSettingsView"], [data-test-component="scheduleHeaderSettingsView"]') ?? prev;
         const rect = row.getBoundingClientRect();
         button.style.setProperty('--mscp-cal-top', `${Math.round(rect.top + (rect.height - 28) / 2)}px`);
     },

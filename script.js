@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-11-25_20-49-46
+// @version      2026-12-03_11-25-01
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
@@ -22,7 +22,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-11-25_20-49-46';
+const VERSION = '2026-12-03_11-25-01';
 
 /**
  * Основная конфигурация скрипта
@@ -46,32 +46,37 @@ const CONFIG = {
         'Физическая культура'
     ],
 
-    /** CSS-селекторы для поиска элементов на странице */
+    /**
+     * CSS-селекторы для поиска элементов на странице
+     * Сайт переименовал data-test-component в data-test-id; старый атрибут оставлен
+     * вторым вариантом на случай постепенного перехода
+     */
     SELECTORS: {
-        MODAL_TRIGGER: '.FDJEFXkDpWhBLZDxnInU.hGtB0oSuryeRiAS2J57Y.Qp8HUr00NXY26hlHOZwb.cbtxLJutW4h15oSu11WO.IfMLW0irD86BmgWhT8FP.C0qHlb4C7fAcYrnlODD0.false.NxJu2UTTgygYiAOvhTvC.IFkWdTtYw_C_ncCuZmUF.Cb3mMUc4RqGu4myaBrNy',
-        /** Контейнер названия журнала: префикс data-test-component у сайта бывает "undefined-", поэтому ищем по окончанию */
-        PARENT_BUTTON_CONTAINER: '[data-test-component$="subheaderTitle-titleContainer"]',
+        /** Активный вид журнала: у выбранной кнопки в списке классов есть токен "false" */
+        MODAL_TRIGGER: '[data-test-id^="JournalControlPanelView-"][class~="false"]',
+        /** Контейнер названия журнала: префикс у сайта бывает "undefined-", поэтому ищем по окончанию */
+        PARENT_BUTTON_CONTAINER: '[data-test-id$="subheaderTitle-titleContainer"], [data-test-component$="subheaderTitle-titleContainer"]',
         /** Заголовок журнала внутри контейнера: сайт выводит <h5> или <h6> в зависимости от размера подзаголовка */
         JOURNAL_TITLE: 'h5, h6',
         /** Кнопка открытия штатной панели настроек журнала */
-        SETTINGS_BUTTON: '[data-test-component="JournalLayersPopupSettings"]',
+        SETTINGS_BUTTON: '[data-test-id="JournalLayersPopupSettings"], [data-test-component="JournalLayersPopupSettings"]',
         /** Переключатели "Дополнительно" в панели настроек (по порядку: по теме, по периоду, выбывшие) */
-        SETTINGS_TOGGLE: 'input[data-test-component="settingsSidePageToggleGridSettings"]',
+        SETTINGS_TOGGLE: 'input[data-test-id="settingsSidePageToggleGridSettings"], input[data-test-component="settingsSidePageToggleGridSettings"]',
         /** Кнопка "Сохранить" в панели настроек */
-        SETTINGS_SAVE: 'button[data-test-component="settingsSidePage"]',
+        SETTINGS_SAVE: 'button[data-test-id="settingsSidePage"], button[data-test-component="settingsSidePage"]',
         /** Кнопка закрытия панели настроек */
-        SETTINGS_CLOSE: 'button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
+        SETTINGS_CLOSE: 'button[data-test-id="settingsSidePage-iconButtonInPopover-iconButtonComponent"], button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
         MAIN_SECTION: 'main',
         JOURNAL_TABLE: 'table',
-        LESSON_CELL: '[data-test-component^="scheduleLessonCell"]',
+        LESSON_CELL: '[data-test-id^="scheduleLessonCell"], [data-test-component^="scheduleLessonCell"]',
         /** Карточка урока в недельном расписании */
-        SCHEDULE_CARD: '[data-test-component^="scheduleDay-"][data-test-component*="-Card-"]',
+        SCHEDULE_CARD: '[data-test-id^="scheduleDay-"][data-test-id*="-Card-"], [data-test-component^="scheduleDay-"][data-test-component*="-Card-"]',
         /** Кнопка "предыдущая неделя" в шапке расписания */
-        SCHEDULE_WEEK_PREV: '[data-test-component="scheduleHeaderPrevWeek"]',
+        SCHEDULE_WEEK_PREV: '[data-test-id="scheduleHeaderPrevWeek"], [data-test-component="scheduleHeaderPrevWeek"]',
         /** Подпись выбранной недели в шапке расписания ("26 - 01 ноября 2026 года") */
-        SCHEDULE_WEEK_LABEL: '[data-test-component="scheduleHeaderPopperDateLeftOn"]',
-        /** Кнопка календаря в верхней белой полосе сайта */
-        CALENDAR_BUTTON: 'button[data-test-component="appBarCalendarToggle"]'
+        SCHEDULE_WEEK_LABEL: '[data-test-id="scheduleHeaderPopperDateLeftOn"], [data-test-component="scheduleHeaderPopperDateLeftOn"]',
+        /** Кнопка календаря в верхней белой полосе сайта (подставляется в CSS, поэтому один селектор) */
+        CALENDAR_BUTTON: 'button[data-test-id="appBarCalendarToggle"]'
     },
 
     /** URL-паттерн страницы расписания уроков */
@@ -110,7 +115,7 @@ const CONFIG = {
      */
     CONTROL_FORMS: {
         /** Подпись формы контроля (сокращение) в шапке журнала; классы на сайте хешированные и меняются, атрибут стабилен */
-        SPAN_SELECTOR: 'thead [data-test-component^="controlFormContentHeadCell"] span',
+        SPAN_SELECTOR: 'thead [data-test-id^="controlFormContentHeadCell"] span, thead [data-test-component^="controlFormContentHeadCell"] span',
         /**
          * Формы, оценку по которым можно ставить и менять только в день урока, — сокращения из шапки журнала
          * Это формы из SAME_DAY_FORMS проекта school-journal; сокращения взяты из справочника сайта
@@ -465,14 +470,23 @@ const Utils = {
     },
 
     /**
-     * Проверяет, имеет ли ячейка атрибут data-test-component с определённым значением
+     * Значение тестового атрибута элемента: сайт переименовал data-test-component в data-test-id
+     * @param {HTMLElement} element - элемент для проверки
+     * @returns {string|null} Значение data-test-id или старого data-test-component
+     */
+    testAttribute(element) {
+        return element?.getAttribute('data-test-id') ?? element?.getAttribute('data-test-component') ?? null;
+    },
+
+    /**
+     * Проверяет, имеет ли ячейка тестовый атрибут с определённым значением
      * @param {HTMLElement} cell - ячейка для проверки
      * @param {string} value - значение для поиска в атрибуте
      * @returns {boolean} true, если атрибут содержит значение
      */
     hasTestAttribute(cell, value) {
-        const attr = cell.getAttribute('data-test-component');
-        return attr && attr.includes(value);
+        const attr = this.testAttribute(cell);
+        return !!attr && attr.includes(value);
     }
 };
 
@@ -576,6 +590,7 @@ async function hideAverageMarkTopicInUi() {
         const styleEl = document.createElement('style');
         styleEl.id = styleId;
         styleEl.textContent = `
+            body.mscp-silent-settings > div[data-test-id="settingsSidePage"],
             body.mscp-silent-settings > div[data-test-component="settingsSidePage"] {
                 visibility: hidden !important;
             }
@@ -717,8 +732,8 @@ function countLessonsInTrimester(tableHead) {
     const lessonCells = tableHead.querySelectorAll(CONFIG.SELECTORS.LESSON_CELL);
 
     lessonCells.forEach(cell => {
-        const lessonId = cell.getAttribute('data-test-component').split('-')[1];
-        lessons.add(lessonId);
+        const lessonId = Utils.testAttribute(cell)?.split('-')[1];
+        if (lessonId) lessons.add(lessonId);
     });
 
     return lessons.size;
@@ -1220,7 +1235,7 @@ function colorizeTable(tableBody) {
     Utils.clearColoring(tableBody);
 
     const modeElement = document.querySelector(CONFIG.SELECTORS.MODAL_TRIGGER);
-    const modeTitle = modeElement?.getAttribute('data-test-component');
+    const modeTitle = Utils.testAttribute(modeElement);
     const isSummaryMode = modeTitle === 'JournalControlPanelView-journalResults';
 
     const colorizeRow = isSummaryMode ? colorizeSummaryRow : colorizeStandardRow;
@@ -2168,7 +2183,9 @@ function getCommentPresets(settings) {
 }
 
 /** Поля комментария в карточках оценки: быстрой (всплывающей) и расширенной (боковой) */
-const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-component^="markFastCard"], '
+const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-id^="markFastCard"], '
+    + 'textarea[name="comment"][data-test-id^="AdvancedMarkCard"], '
+    + 'textarea[name="comment"][data-test-component^="markFastCard"], '
     + 'textarea[name="comment"][data-test-component^="AdvancedMarkCard"]';
 
 /**
@@ -2178,10 +2195,10 @@ const COMMENT_TEXTAREA_SELECTOR = 'textarea[name="comment"][data-test-component^
  * @returns {void}
  */
 function saveFastCard(textarea) {
-    const fast = textarea.closest('[data-test-component$="-FastPopup"]');
-    const advanced = textarea.closest('[data-test-component$="-AdvancedSidePage-sidePage"]');
-    const saveButton = fast?.querySelector('[data-test-component="FastSave"]')
-        ?? advanced?.querySelector('[data-test-component="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"]');
+    const fast = textarea.closest('[data-test-id$="-FastPopup"], [data-test-component$="-FastPopup"]');
+    const advanced = textarea.closest('[data-test-id$="-AdvancedSidePage-sidePage"], [data-test-component$="-AdvancedSidePage-sidePage"]');
+    const saveButton = fast?.querySelector('[data-test-id="FastSave"], [data-test-component="FastSave"]')
+        ?? advanced?.querySelector('[data-test-id="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"], [data-test-component="AdvancedMarkCard-footerSidePage-actionBarPrimaryButton"]');
     if (saveButton && !saveButton.disabled) saveButton.click();
 }
 
@@ -2193,7 +2210,7 @@ function saveFastCard(textarea) {
  * @returns {void}
  */
 function addCommentButtons(textarea) {
-    const container = textarea.closest('[data-test-component$="InputSharedContainerInTextAreaComponent"]');
+    const container = textarea.closest('[data-test-id$="InputSharedContainerInTextAreaComponent"], [data-test-component$="InputSharedContainerInTextAreaComponent"]');
     if (!container || container.dataset.mscpPresets) return;
     container.dataset.mscpPresets = '1';
 
@@ -2269,12 +2286,12 @@ function initCommentPresets() {
 const HOMEWORK_CONFIRM_DIALOGS = [
     {
         /** "Изменение состава учащихся" при выборе "Выборочно" */
-        selector: '[data-test-component="LIHomeworkAlertConfirm-confirm"]',
+        selector: '[data-test-id="LIHomeworkAlertConfirm-confirm"], [data-test-component="LIHomeworkAlertConfirm-confirm"]',
         setting: 'homeworkAutoConfirm'
     },
     {
         /** "Выдача домашнего задания ученикам" после кнопки "Выдать задание" */
-        selector: '[data-test-component="HTManagerFooterAlertConfirmAddingHomeTask-confirm"]',
+        selector: '[data-test-id="HTManagerFooterAlertConfirmAddingHomeTask-confirm"], [data-test-component="HTManagerFooterAlertConfirmAddingHomeTask-confirm"]',
         setting: 'homeworkAutoIssue'
     }
 ];
@@ -2307,7 +2324,7 @@ function handleHomeworkConfirm(confirmButton, setting) {
 }
 
 /** Кнопка "Открыть описание" в окне прикрепления материалов к домашнему заданию */
-const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-component="Footer.homework_creation"]';
+const HOMEWORK_OPEN_DESCRIPTION_SELECTOR = '[data-test-id="Footer.homework_creation"], [data-test-component="Footer.homework_creation"]';
 
 /**
  * Нажимает "Открыть описание" в окне прикрепления материалов, если включена настройка
@@ -2349,7 +2366,8 @@ function initHomeworkConfirm() {
 // ============================================================
 
 /** Карточки оценки: быстрая (всплывающая) и расширенная (боковая) */
-const MARK_CARD_SELECTOR = '[data-test-component$="-FastPopup"], [data-test-component$="-AdvancedSidePage-sidePage"]';
+const MARK_CARD_SELECTOR = '[data-test-id$="-FastPopup"], [data-test-id$="-AdvancedSidePage-sidePage"], '
+    + '[data-test-component$="-FastPopup"], [data-test-component$="-AdvancedSidePage-sidePage"]';
 
 /** @type {Map<number, Promise<string|null>>} Номер урока -> дата урока ГГГГ-ММ-ДД (запрос делается один раз на урок) */
 const lessonDateCache = new Map();
@@ -2361,8 +2379,8 @@ const lessonDateCache = new Map();
  * @returns {string[]} Названия форм
  */
 function getCardForms(card) {
-    return [...card.querySelectorAll('[data-test-component$="selectSingleWrapper"]')]
-        .filter(select => /controlform/i.test(select.getAttribute('data-test-component')))
+    return [...card.querySelectorAll('[data-test-id$="selectSingleWrapper"], [data-test-component$="selectSingleWrapper"]')]
+        .filter(select => /controlform/i.test(Utils.testAttribute(select) ?? ''))
         .map(select => select.innerText.split('\n')[0].trim())
         .filter(Boolean);
 }
@@ -2384,7 +2402,7 @@ function findRestrictedForm(card) {
  * @returns {Promise<string|null>} Дата ГГГГ-ММ-ДД или null, если определить не удалось
  */
 function getCardLessonDate(card) {
-    const lessonId = Number(card.getAttribute('data-test-component').match(/^markCellAlteration-\d+_(\d+)_/)?.[1]);
+    const lessonId = Number((Utils.testAttribute(card) ?? '').match(/^markCellAlteration-\d+_(\d+)_/)?.[1]);
     const session = ColleagueApi.session();
     if (!lessonId || !session) return Promise.resolve(null);
 
@@ -2674,7 +2692,7 @@ const ScheduleCompact = {
         }
 
         // Значки урока и ДЗ: сайт показывает либо блок под названием, либо блок внутри него
-        const hasBadges = element => element.querySelector('[data-test-component$="badgeStatus"]');
+        const hasBadges = element => element.querySelector('[data-test-id$="badgeStatus"], [data-test-component$="badgeStatus"]');
         const outerIcons = [...root.children].slice(2).filter(hasBadges);
         const innerIcons = [...nameBox.children].filter(child => child.tagName === 'DIV' && hasBadges(child));
 
@@ -2747,7 +2765,7 @@ const ScheduleCompact = {
                 grid-column: 1;
             }
             body.mscp-compact .mscp-sch-slot > div,
-            body.mscp-compact .mscp-sch-slot > div > [data-test-component] {
+            body.mscp-compact .mscp-sch-slot > div > :is([data-test-id], [data-test-component]) {
                 height: 100% !important;
                 box-sizing: border-box;
             }
@@ -2810,7 +2828,7 @@ const ScheduleCompact = {
                 min-height: 0 !important;
                 gap: calc(4px * var(--mscp-u, 1));
             }
-            body.mscp-compact :is(.mscp-sch-icons, .mscp-sch-icons-inline) [data-test-component$="badgeStatus"] {
+            body.mscp-compact :is(.mscp-sch-icons, .mscp-sch-icons-inline) :is([data-test-id$="badgeStatus"], [data-test-component$="badgeStatus"]) {
                 width: calc(21px * var(--mscp-u, 1)) !important;
                 height: calc(21px * var(--mscp-u, 1)) !important;
                 padding: calc(3px * var(--mscp-u, 1)) !important;
@@ -2945,7 +2963,7 @@ function parseLessonCard(card) {
     }
 
     const statusOf = kind => {
-        const badge = card.querySelector(`[data-test-component$="${kind}-badgeStatus"]`);
+        const badge = card.querySelector(`[data-test-id$="${kind}-badgeStatus"], [data-test-component$="${kind}-badgeStatus"]`);
         const target = badge?.querySelector('svg') ?? badge;
         return target ? lessonStatusFromColor(getComputedStyle(target).color) : 'wait';
     };
@@ -3372,7 +3390,7 @@ const ScheduleLayout = {
 
         prev.closest('header')?.classList.add('mscp-sch-header');
 
-        const row = document.querySelector('[data-test-component="scheduleHeaderSettingsView"]') ?? prev;
+        const row = document.querySelector('[data-test-id="scheduleHeaderSettingsView"], [data-test-component="scheduleHeaderSettingsView"]') ?? prev;
         const rect = row.getBoundingClientRect();
         button.style.setProperty('--mscp-cal-top', `${Math.round(rect.top + (rect.height - 28) / 2)}px`);
     },
