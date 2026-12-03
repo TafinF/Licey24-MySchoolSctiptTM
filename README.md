@@ -54,7 +54,7 @@ https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmp
 
 Обычно обновляться ничего не нужно: Tampermonkey сам проверяет `https://mscp.licey24.cavor.ru/script.js` и ставит новые версии. Если хочется обновить вручную:
 
-1. Нажмите на значок Tampermonkey в панели браузера и выберите **Панель управления** (1).
+1. Нажмите на значок Tampermonkey (0) и выберите **Панель управления** (1).
    ![Меню Tampermonkey](docs/screens/15-update-1.png)
 2. На вкладке **Установленные скрипты** нажмите на название **My School Color Point** (2).
    ![Список скриптов](docs/screens/15-update-2.png)
