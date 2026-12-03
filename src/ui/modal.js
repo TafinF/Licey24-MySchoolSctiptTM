@@ -4,7 +4,8 @@
 
 /**
  * Применяет изменённую настройку сразу, без кнопки "Применить"
- * - Журнал: перекрашивает таблицу, выключает средний балл, убирает баннер
+ * - Журнал: перекрашивает таблицу, выключает средний балл, убирает баннер,
+ *   показывает или скрывает кнопку выбора ученика
  * - Расписание: пересобирает выбранный вид
  * @param {Object} settings - сохранённые настройки
  * @param {string} key - ключ изменённой настройки
@@ -29,6 +30,10 @@ function applySettings(settings, key) {
 
     if (key === 'hideBanner' && settings.hideBanner) {
         removeBannerAndSetHeight();
+    }
+
+    if (key === 'showPickButton') {
+        syncPickButton();
     }
 
     processJournalTable(true);

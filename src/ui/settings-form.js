@@ -145,7 +145,10 @@ function createJournalTab(currentSettings) {
 
     tab.append(
         createJournalInfo(),
-        createSection('Вызов к доске', createPickModeRow(currentSettings)),
+        createSection('Вызов к доске',
+            createSwitchRow('showPickButton', 'Кнопка выбора ученика', 'Кнопка с кубиком в шапке журнала. Выключена — кнопки нет, шапка как на сайте', currentSettings.showPickButton),
+            createPickModeRow(currentSettings)
+        ),
         createSection('Цветной режим', ...colorRows),
         createSection('Страница', ...pageRows),
         createSection('Действия', ...actionRows)

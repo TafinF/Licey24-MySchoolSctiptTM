@@ -3,14 +3,39 @@
 // ============================================================
 
 /**
- * Создаёт кнопки журнала (выбор ученика и настройки) и добавляет в DOM
- * @param {HTMLElement} parentElement - элемент, в который добавляется кнопка
+ * Создаёт кнопки журнала (настройки и, если включена настройкой, выбор ученика) и добавляет в DOM
+ * @param {HTMLElement} parentElement - элемент, в который добавляются кнопки
  * @returns {void}
  */
 function createButtons(parentElement) {
+    parentElement.append(createSettingsButton());
+    syncPickButton(parentElement);
+}
+
+/**
+ * Показывает или скрывает кнопку выбора ученика по настройке
+ * По умолчанию кнопки нет: шапка журнала выглядит как на сайте
+ * @param {HTMLElement} [parentElement] - контейнер кнопок; по умолчанию заголовок открытого журнала
+ * @returns {void}
+ */
+function syncPickButton(parentElement = JournalState.watchElement) {
+    if (!parentElement) return;
+
+    const existing = parentElement.querySelector('.mscp-pick-box');
+
+    if (!loadSettings().showPickButton) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
+
     const pick = createPickButton();
     pick.style.marginRight = '8px';
-    parentElement.append(pick, createSettingsButton());
+
+    // Кнопка выбора стоит слева от кнопки настроек, как и раньше
+    const settingsBox = parentElement.querySelector('.mscp-button-box');
+    if (settingsBox) parentElement.insertBefore(pick, settingsBox);
+    else parentElement.append(pick);
 }
 
 /**

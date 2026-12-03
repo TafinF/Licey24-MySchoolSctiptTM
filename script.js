@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_11-25-01
+// @version      2026-12-03_19-02-04
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
@@ -22,7 +22,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_11-25-01';
+const VERSION = '2026-12-03_19-02-04';
 
 /**
  * Основная конфигурация скрипта
@@ -280,6 +280,8 @@ const DEFAULT_SETTINGS = {
     scheduleClassColor: true,
     /** Время начала и конца урока на карточке в заменённом расписании */
     scheduleShowTime: true,
+    /** Кнопка выбора ученика для ответа в шапке журнала (по умолчанию её нет) */
+    showPickButton: false,
     /** Выбор ученика для ответа: biased — предвзято (по оценкам и давности), random — все равновероятны */
     pickMode: 'biased',
     /** Свои быстрые комментарии в карточке оценки (по умолчанию кнопок нет) */
@@ -6278,14 +6280,39 @@ function createSettingsIcon() {
 // ============================================================
 
 /**
- * Создаёт кнопки журнала (выбор ученика и настройки) и добавляет в DOM
- * @param {HTMLElement} parentElement - элемент, в который добавляется кнопка
+ * Создаёт кнопки журнала (настройки и, если включена настройкой, выбор ученика) и добавляет в DOM
+ * @param {HTMLElement} parentElement - элемент, в который добавляются кнопки
  * @returns {void}
  */
 function createButtons(parentElement) {
+    parentElement.append(createSettingsButton());
+    syncPickButton(parentElement);
+}
+
+/**
+ * Показывает или скрывает кнопку выбора ученика по настройке
+ * По умолчанию кнопки нет: шапка журнала выглядит как на сайте
+ * @param {HTMLElement} [parentElement] - контейнер кнопок; по умолчанию заголовок открытого журнала
+ * @returns {void}
+ */
+function syncPickButton(parentElement = JournalState.watchElement) {
+    if (!parentElement) return;
+
+    const existing = parentElement.querySelector('.mscp-pick-box');
+
+    if (!loadSettings().showPickButton) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
+
     const pick = createPickButton();
     pick.style.marginRight = '8px';
-    parentElement.append(pick, createSettingsButton());
+
+    // Кнопка выбора стоит слева от кнопки настроек, как и раньше
+    const settingsBox = parentElement.querySelector('.mscp-button-box');
+    if (settingsBox) parentElement.insertBefore(pick, settingsBox);
+    else parentElement.append(pick);
 }
 
 /**
@@ -6718,7 +6745,10 @@ function createJournalTab(currentSettings) {
 
     tab.append(
         createJournalInfo(),
-        createSection('Вызов к доске', createPickModeRow(currentSettings)),
+        createSection('Вызов к доске',
+            createSwitchRow('showPickButton', 'Кнопка выбора ученика', 'Кнопка с кубиком в шапке журнала. Выключена — кнопки нет, шапка как на сайте', currentSettings.showPickButton),
+            createPickModeRow(currentSettings)
+        ),
         createSection('Цветной режим', ...colorRows),
         createSection('Страница', ...pageRows),
         createSection('Действия', ...actionRows)
@@ -7088,7 +7118,8 @@ function createScheduleLookOptions(currentSettings) {
 
 /**
  * Применяет изменённую настройку сразу, без кнопки "Применить"
- * - Журнал: перекрашивает таблицу, выключает средний балл, убирает баннер
+ * - Журнал: перекрашивает таблицу, выключает средний балл, убирает баннер,
+ *   показывает или скрывает кнопку выбора ученика
  * - Расписание: пересобирает выбранный вид
  * @param {Object} settings - сохранённые настройки
  * @param {string} key - ключ изменённой настройки
@@ -7113,6 +7144,10 @@ function applySettings(settings, key) {
 
     if (key === 'hideBanner' && settings.hideBanner) {
         removeBannerAndSetHeight();
+    }
+
+    if (key === 'showPickButton') {
+        syncPickButton();
     }
 
     processJournalTable(true);
@@ -7213,7 +7248,8 @@ function showModal() {
 
 /**
  * Выбор ученика к доске на странице журнала группы
- * - Кнопка выбирает ученика и подсвечивает его строку в журнале; других окон нет
+ * - Кнопка появляется в шапке журнала только при включённой настройке «Кнопка выбора ученика»
+ *   (по умолчанию её нет); кнопка выбирает ученика и подсвечивает его строку, других окон нет
  * - Данные берутся из API сайта: ученики группы, их оценки за учебный год и отметки "Н" на сегодня
  * - Предвзятый режим: чем меньше у ученика оценок и чем давнее последняя, тем вероятнее его выбор;
  *   кто получил оценку на последнем уроке (или уже отвечал сегодня), выбирается редко, но не исключён
@@ -7475,7 +7511,17 @@ const StudentPicker = {
      * @returns {void}
      */
     applyHighlight(announce = false) {
-        const saved = this.dayState().active;
+        const state = this.dayState();
+        let saved = state.active;
+
+        // Кнопка выключена настройкой: подсветку не показываем и забываем,
+        // иначе выбранная строка осталась бы подсвеченной без способа снять
+        if (saved && !loadSettings().showPickButton) {
+            state.active = null;
+            this.saveState(state);
+            saved = null;
+        }
+
         const body = document.querySelector(CONFIG.SELECTORS.JOURNAL_TABLE)?.lastChild;
         if (!body?.rows) return;
 
