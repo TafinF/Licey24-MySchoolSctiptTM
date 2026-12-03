@@ -266,6 +266,12 @@ function createHomeworkTab(currentSettings) {
             currentSettings.homeworkAutoDescription === true
         ),
         createSwitchRow(
+            'homeworkAutoKtp',
+            'Пропускать материалы КТП',
+            'Диалог «Добавить материалы из урока КТП?» подтверждается сам, а прикреплённые материалы сразу открепляются в описании задания',
+            currentSettings.homeworkAutoKtp === true
+        ),
+        createSwitchRow(
             'homeworkFillAll',
             'Одно ДЗ для всех уроков',
             'В окне «Уроки дня» над списком появляется поле: текст подставляется во все уроки, где ДЗ ещё нет',
