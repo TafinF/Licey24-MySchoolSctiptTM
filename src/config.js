@@ -51,6 +51,20 @@ const CONFIG = {
         SETTINGS_SAVE: 'button[data-test-id="settingsSidePage"], button[data-test-component="settingsSidePage"]',
         /** Кнопка закрытия панели настроек */
         SETTINGS_CLOSE: 'button[data-test-id="settingsSidePage-iconButtonInPopover-iconButtonComponent"], button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
+        /** Кнопка фильтров журнала */
+        JOURNAL_FILTERS_BUTTON: '[data-test-id="JournalControlPanelFilters"], [data-test-component="JournalControlPanelFilters"]',
+        /** Всплывающее окно фильтров журнала */
+        JOURNAL_FILTERS_POPUP: '[data-test-id="journalControlPanelFiltersPopup"], [data-test-component="journalControlPanelFiltersPopup"]',
+        /** Строка периода в фильтрах: в data-test-id после дефиса лежит id периода */
+        JOURNAL_PERIOD_ROW: '[data-test-id^="JournalControlPanelFiltersPopupTopic-"], [data-test-component^="JournalControlPanelFiltersPopupTopic-"]',
+        /** Кнопка "Применить" в фильтрах журнала */
+        JOURNAL_FILTERS_SAVE: '[data-test-id="JournalControlPanelFiltersPopupSave"], [data-test-component="JournalControlPanelFiltersPopupSave"]',
+        /** Кнопка закрытия фильтров без применения */
+        JOURNAL_FILTERS_CLOSE: '[data-test-id="journalControlPanelFiltersPopup-iconButtonInPopover-iconButtonComponent"], [data-test-component="journalControlPanelFiltersPopup-iconButtonInPopover-iconButtonComponent"]',
+        /** Выбор типа фильтрации в фильтрах журнала */
+        JOURNAL_FILTER_TYPE: '[data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectSingleWrapper"], [data-test-component="JournalControlPanelFiltersPopupSelectFilterBy-selectSingleWrapper"]',
+        /** Выпадающий список типов фильтрации */
+        JOURNAL_FILTER_TYPE_DROPDOWN: '[data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"], [data-test-component="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"]',
         MAIN_SECTION: 'main',
         JOURNAL_TABLE: 'table',
         LESSON_CELL: '[data-test-id^="scheduleLessonCell"], [data-test-component^="scheduleLessonCell"]',
@@ -255,6 +269,8 @@ const DEFAULT_SETTINGS = {
     colorBorderlineGrades: true,
     /** Выключать средний балл при загрузке страницы */
     hideAverageMark: true,
+    /** Оставлять в журнале только текущий аттестационный период */
+    currentPeriodOnly: true,
     /** Убрать баннер на странице */
     hideBanner: false,
     /** Вид расписания уроков: classic — сайта, compact — сжатое, custom — заменённое своим */

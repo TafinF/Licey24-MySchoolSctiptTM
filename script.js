@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_19-11-38
+// @version      2026-12-03_21-35-19
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
@@ -23,7 +23,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_19-11-38';
+const VERSION = '2026-12-03_21-35-19';
 
 /**
  * Основная конфигурация скрипта
@@ -67,6 +67,20 @@ const CONFIG = {
         SETTINGS_SAVE: 'button[data-test-id="settingsSidePage"], button[data-test-component="settingsSidePage"]',
         /** Кнопка закрытия панели настроек */
         SETTINGS_CLOSE: 'button[data-test-id="settingsSidePage-iconButtonInPopover-iconButtonComponent"], button[data-test-component="settingsSidePage-iconButtonInPopover-iconButtonComponent"]',
+        /** Кнопка фильтров журнала */
+        JOURNAL_FILTERS_BUTTON: '[data-test-id="JournalControlPanelFilters"], [data-test-component="JournalControlPanelFilters"]',
+        /** Всплывающее окно фильтров журнала */
+        JOURNAL_FILTERS_POPUP: '[data-test-id="journalControlPanelFiltersPopup"], [data-test-component="journalControlPanelFiltersPopup"]',
+        /** Строка периода в фильтрах: в data-test-id после дефиса лежит id периода */
+        JOURNAL_PERIOD_ROW: '[data-test-id^="JournalControlPanelFiltersPopupTopic-"], [data-test-component^="JournalControlPanelFiltersPopupTopic-"]',
+        /** Кнопка "Применить" в фильтрах журнала */
+        JOURNAL_FILTERS_SAVE: '[data-test-id="JournalControlPanelFiltersPopupSave"], [data-test-component="JournalControlPanelFiltersPopupSave"]',
+        /** Кнопка закрытия фильтров без применения */
+        JOURNAL_FILTERS_CLOSE: '[data-test-id="journalControlPanelFiltersPopup-iconButtonInPopover-iconButtonComponent"], [data-test-component="journalControlPanelFiltersPopup-iconButtonInPopover-iconButtonComponent"]',
+        /** Выбор типа фильтрации в фильтрах журнала */
+        JOURNAL_FILTER_TYPE: '[data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectSingleWrapper"], [data-test-component="JournalControlPanelFiltersPopupSelectFilterBy-selectSingleWrapper"]',
+        /** Выпадающий список типов фильтрации */
+        JOURNAL_FILTER_TYPE_DROPDOWN: '[data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"], [data-test-component="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"]',
         MAIN_SECTION: 'main',
         JOURNAL_TABLE: 'table',
         LESSON_CELL: '[data-test-id^="scheduleLessonCell"], [data-test-component^="scheduleLessonCell"]',
@@ -271,6 +285,8 @@ const DEFAULT_SETTINGS = {
     colorBorderlineGrades: true,
     /** Выключать средний балл при загрузке страницы */
     hideAverageMark: true,
+    /** Оставлять в журнале только текущий аттестационный период */
+    currentPeriodOnly: true,
     /** Убрать баннер на странице */
     hideBanner: false,
     /** Вид расписания уроков: classic — сайта, compact — сжатое, custom — заменённое своим */
@@ -610,7 +626,7 @@ function saveSettings(settings) {
  *   потому что сайт читает localStorage только при загрузке страницы
  * @returns {void}
  */
-function applyHideAverageMarkSetting() {
+async function applyHideAverageMarkSetting() {
     const settings = loadSettings();
 
     if (!settings.hideAverageMark) return;
@@ -628,7 +644,7 @@ function applyHideAverageMarkSetting() {
         localStorage.setItem('journalSettings', JSON.stringify(journalSettings));
 
         if (wasTopicShown) {
-            hideAverageMarkTopicInUi();
+            await hideAverageMarkTopicInUi();
         }
     } catch (error) {
         console.error('Ошибка применения настроек скрытия:', error);
@@ -691,6 +707,240 @@ async function hideAverageMarkTopicInUi() {
         document.body.classList.remove('mscp-silent-settings');
         isHidingAverageMarkInUi = false;
     }
+}
+
+/** @type {boolean} Идёт ли сейчас включение текущего триместра в фильтрах */
+let isApplyingCurrentPeriod = false;
+
+/**
+ * Оставляет в журнале только текущий аттестационный период
+ * - Находит период, в который попадает сегодня
+ * - Открывает штатный фильтр журнала и оставляет галочку только на нём
+ * - Вне периодов (каникулы) ничего не меняет
+ * @returns {Promise<void>}
+ */
+async function applyCurrentPeriodSetting() {
+    if (!loadSettings().currentPeriodOnly) return;
+    if (isApplyingCurrentPeriod) return;
+    isApplyingCurrentPeriod = true;
+
+    try {
+        const periods = await fetchAttestationPeriods();
+        const current = findCurrentAttestationPeriod(periods);
+
+        if (current) {
+            const periodIds = periods.map(period => String(period.id));
+            await selectOnlyAttestationPeriod(current.id, periodIds);
+        }
+    } catch (error) {
+        console.error('Не удалось включить текущий триместр:', error);
+    } finally {
+        isApplyingCurrentPeriod = false;
+    }
+}
+
+/**
+ * Читает JSON из localStorage сайта
+ * @param {string} key - ключ
+ * @returns {*} разобранное значение или null
+ */
+function readSiteStorage(key) {
+    try {
+        return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch (error) {
+        return null;
+    }
+}
+
+/**
+ * Запрашивает у сайта график аттестационных периодов текущего учебного года
+ * @returns {Promise<Array<Object>|null>} периоды с begin_date и end_date или null
+ */
+async function fetchAttestationPeriods() {
+    const sessions = readSiteStorage('sessions');
+    const year = readSiteStorage('currentAcademicYear')?.id ?? localStorage.getItem('MES_API_YEAR_ID');
+    const schoolId = readSiteStorage('profileInfo')?.school_id;
+    const token = sessions?.authentication_token;
+
+    if (!token || !year || !schoolId) return null;
+
+    const headers = {
+        Authorization: `Bearer ${token}`,
+        'x-mes-subsystem': 'journalw',
+        aid: String(year)
+    };
+    const profileId = localStorage.getItem('MES_API_PROFILE_ID');
+    if (profileId) headers['profile-id'] = profileId;
+
+    const url = `/api/ej/core/teacher/v1/attestation_periods_schedules?academic_year_id=${year}&school_id=${schoolId}`;
+    const response = await fetch(url, { headers, credentials: 'include' });
+    if (!response.ok) return null;
+
+    const schedules = await response.json();
+    return Array.isArray(schedules) ? schedules[0]?.periods ?? null : null;
+}
+
+/**
+ * Разбирает дату сайта "ДД.ММ.ГГГГ"
+ * @param {string} value - дата строкой
+ * @returns {Date|null} дата или null
+ */
+function parseSiteDate(value) {
+    const [day, month, year] = String(value).split('.').map(Number);
+    if (!day || !month || !year) return null;
+
+    const date = new Date(year, month - 1, day);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Находит аттестационный период, в который попадает сегодняшняя дата
+ * @param {Array<Object>} periods - периоды с begin_date и end_date
+ * @returns {Object|null} текущий период или null
+ */
+function findCurrentAttestationPeriod(periods) {
+    if (!Array.isArray(periods)) return null;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return periods.find(period => {
+        const begin = parseSiteDate(period.begin_date);
+        const end = parseSiteDate(period.end_date);
+        return begin && end && begin <= today && today <= end;
+    }) ?? null;
+}
+
+/**
+ * Оставляет в фильтрах журнала только указанный период
+ * @param {number|string} periodId - id аттестационного периода
+ * @param {Array<string>} periodIds - id всех аттестационных периодов
+ * @returns {Promise<void>}
+ */
+async function selectOnlyAttestationPeriod(periodId, periodIds) {
+    const styleId = 'mscp-silent-filters';
+    if (!document.getElementById(styleId)) {
+        const styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        styleEl.textContent = `
+            body.mscp-silent-filters [data-test-id="journalControlPanelFiltersPopup"],
+            body.mscp-silent-filters [data-test-component="journalControlPanelFiltersPopup"],
+            body.mscp-silent-filters [data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"],
+            body.mscp-silent-filters [data-test-component="JournalControlPanelFiltersPopupSelectFilterBy-selectDropdown"] {
+                visibility: hidden !important;
+            }
+        `;
+        document.head.appendChild(styleEl);
+    }
+
+    document.body.classList.add('mscp-silent-filters');
+
+    try {
+        const openButton = await Utils.waitUntil(
+            () => document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_BUTTON)
+        );
+
+        if (!document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_POPUP)) {
+            openButton.click();
+        }
+
+        let rows = await waitForPeriodRows(periodIds);
+        if (!rows) {
+            await switchToAttestationPeriodFilter();
+            rows = await waitForPeriodRows(periodIds);
+        }
+
+        if (!rows) {
+            const closeButton = document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_CLOSE);
+            if (closeButton) closeButton.click();
+            else openButton.click();
+            return;
+        }
+
+        let changed = false;
+        for (const row of rows) {
+            const id = getPeriodId(row);
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            if (!checkbox || !id) continue;
+
+            const shouldCheck = id === String(periodId);
+            if (checkbox.checked !== shouldCheck) {
+                checkbox.click();
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_SAVE)?.click();
+        } else {
+            document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_CLOSE)?.click();
+        }
+
+        // Ждём, пока окно фильтров закроется, и только потом показываем его обратно
+        try {
+            await Utils.waitUntil(
+                () => !document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTERS_POPUP),
+                3000
+            );
+        } catch (error) {
+            // Окно могло остаться открытым — это не мешает работе
+        }
+    } finally {
+        document.body.classList.remove('mscp-silent-filters');
+    }
+}
+
+/**
+ * Ждёт появления строк периодов в окне фильтров
+ * Строки тем и учебных периодов используют тот же префикс, поэтому сверяем id со списком триместров
+ * @param {Array<string>} periodIds - id всех аттестационных периодов
+ * @param {number} [timeout=3000] - сколько ждать в мс
+ * @returns {Promise<Array<HTMLElement>|null>} строки периодов или null
+ */
+function waitForPeriodRows(periodIds, timeout = 3000) {
+    return Utils.waitUntil(() => {
+        const rows = [...document.querySelectorAll(CONFIG.SELECTORS.JOURNAL_PERIOD_ROW)]
+            .filter(row => periodIds.includes(getPeriodId(row)));
+        return rows.length ? rows : null;
+    }, timeout).catch(() => null);
+}
+
+/**
+ * Достаёт id периода из data-test-id строки фильтра
+ * @param {HTMLElement} row - строка периода
+ * @returns {string|null} id периода или null
+ */
+function getPeriodId(row) {
+    const attribute = Utils.testAttribute(row) || '';
+    const found = /(\d+)$/.exec(attribute);
+    return found ? found[1] : null;
+}
+
+/**
+ * Переключает фильтр журнала на "Аттестационный период", если выбран другой тип
+ * @returns {Promise<boolean>} true, если тип удалось переключить
+ */
+async function switchToAttestationPeriodFilter() {
+    const typeButton = document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTER_TYPE);
+    if (!typeButton) return false;
+
+    if (!document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTER_TYPE_DROPDOWN)) {
+        typeButton.click();
+    }
+
+    const option = await Utils.waitUntil(() => {
+        const dropdown = document.querySelector(CONFIG.SELECTORS.JOURNAL_FILTER_TYPE_DROPDOWN);
+        if (!dropdown) return null;
+
+        return [...dropdown.querySelectorAll('span')].find(
+            element => element.textContent.trim() === 'Аттестационный период'
+        ) || null;
+    }, 2000).catch(() => null);
+
+    if (!option) return false;
+
+    option.click();
+    return true;
 }
 
 
@@ -6785,6 +7035,7 @@ function createJournalTab(currentSettings) {
 
     const pageRows = [
         createSwitchRow('hideAverageMark', 'Выключать средний балл по теме', 'При каждой загрузке журнала', currentSettings.hideAverageMark),
+        createSwitchRow('currentPeriodOnly', 'Оставлять только текущий триместр', 'При открытии журнала включать в фильтре текущий аттестационный период', currentSettings.currentPeriodOnly),
         createSwitchRow('warnPastRestrictedForm', 'Плашка про формы «только в день урока»', 'В карточке оценки красная плашка, если форму контроля нельзя ставить и менять задним числом', currentSettings.warnPastRestrictedForm !== false),
         createSwitchRow('hideBanner', 'Убрать баннер', 'Если снять галочку, баннер вернётся после перезагрузки страницы', currentSettings.hideBanner)
     ];
@@ -7200,6 +7451,10 @@ function applySettings(settings, key) {
 
     if (key === 'hideAverageMark' && settings.hideAverageMark) {
         applyHideAverageMarkSetting();
+    }
+
+    if (key === 'currentPeriodOnly' && settings.currentPeriodOnly) {
+        applyCurrentPeriodSetting();
     }
 
     if (key === 'hideBanner' && settings.hideBanner) {
@@ -7699,7 +7954,8 @@ function initOnJournalPage() {
     console.log(`My School Color Point v${VERSION} — Инициализация...`);
     JournalState.reset();
     lastTableSignature = null;
-    applyHideAverageMarkSetting();
+    // Сначала выключаем средний балл по теме, потом трогаем фильтры: обе панели открываются в шапке
+    applyHideAverageMarkSetting().finally(applyCurrentPeriodSetting);
 
     pageReadyObserver?.disconnect();
 

@@ -28,6 +28,10 @@ function applySettings(settings, key) {
         applyHideAverageMarkSetting();
     }
 
+    if (key === 'currentPeriodOnly' && settings.currentPeriodOnly) {
+        applyCurrentPeriodSetting();
+    }
+
     if (key === 'hideBanner' && settings.hideBanner) {
         removeBannerAndSetHeight();
     }

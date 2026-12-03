@@ -23,7 +23,8 @@ function initOnJournalPage() {
     console.log(`My School Color Point v${VERSION} — Инициализация...`);
     JournalState.reset();
     lastTableSignature = null;
-    applyHideAverageMarkSetting();
+    // Сначала выключаем средний балл по теме, потом трогаем фильтры: обе панели открываются в шапке
+    applyHideAverageMarkSetting().finally(applyCurrentPeriodSetting);
 
     pageReadyObserver?.disconnect();
 
