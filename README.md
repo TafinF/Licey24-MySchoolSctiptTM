@@ -45,7 +45,7 @@ https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmp
 <img src="https://github.com/user-attachments/assets/348224ac-b4d6-4051-8bc9-fcbb7bb37dae" width="400" />  
 
 6.	Выберете раздел "Утилиты"
-7.	В пункте "Импорт из URL" вставьте ссылку `https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js` и нажмите "Установить". В открывшемся окне подтверждаем установку.
+7.	В пункте "Импорт из URL" вставьте ссылку `https://mscp.licey24.cavor.ru/script.user.js` и нажмите "Установить". В открывшемся окне подтверждаем установку.
 
  <img src="https://github.com/user-attachments/assets/d07222f1-c207-4d0e-a3e0-33617e885302" width="600" />
 

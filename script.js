@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_19-05-17
+// @version      2026-12-03_19-11-38
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mosreg.ru
-// @updateURL    https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
-// @downloadURL  https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
+// @updateURL    https://mscp.licey24.cavor.ru/script.js
+// @downloadURL  https://mscp.licey24.cavor.ru/script.js
 // @grant        GM_getValue
 // @grant        GM_setValue
 // ==/UserScript==
@@ -23,7 +23,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_19-05-17';
+const VERSION = '2026-12-03_19-11-38';
 
 /**
  * Основная конфигурация скрипта

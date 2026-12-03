@@ -6,8 +6,8 @@
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mosreg.ru
-// @updateURL    https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
-// @downloadURL  https://raw.githubusercontent.com/TafinF/Licey24-MySchoolSctiptTM/refs/heads/main/script.js
+// @updateURL    https://mscp.licey24.cavor.ru/script.js
+// @downloadURL  https://mscp.licey24.cavor.ru/script.js
 // @grant        GM_getValue
 // @grant        GM_setValue
 // ==/UserScript==
