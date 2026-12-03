@@ -270,7 +270,7 @@ const DEFAULT_SETTINGS = {
     /** Выключать средний балл при загрузке страницы */
     hideAverageMark: true,
     /** Оставлять в журнале только текущий аттестационный период */
-    currentPeriodOnly: true,
+    currentPeriodOnly: false,
     /** Убрать баннер на странице */
     hideBanner: false,
     /** Вид расписания уроков: classic — сайта, compact — сжатое, custom — заменённое своим */

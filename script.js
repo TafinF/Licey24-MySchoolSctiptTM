@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My School Color Point
 // @namespace    http://tampermonkey.net/
-// @version      2026-12-03_21-41-19
+// @version      2026-12-03_21-45-26
 // @description  Окрашивает оценки в разные цвета в Моя Школа
 // @author       Tafintsev Feodor taf.f11@ya.ru
 // @match        https://authedu.mosreg.ru/*
@@ -23,7 +23,7 @@
  * Используется в Tampermonkey и отображается в меню настроек
  * Подставляется автоматически при сборке (build.sh)
  */
-const VERSION = '2026-12-03_21-41-19';
+const VERSION = '2026-12-03_21-45-26';
 
 /**
  * Основная конфигурация скрипта
@@ -286,7 +286,7 @@ const DEFAULT_SETTINGS = {
     /** Выключать средний балл при загрузке страницы */
     hideAverageMark: true,
     /** Оставлять в журнале только текущий аттестационный период */
-    currentPeriodOnly: true,
+    currentPeriodOnly: false,
     /** Убрать баннер на странице */
     hideBanner: false,
     /** Вид расписания уроков: classic — сайта, compact — сжатое, custom — заменённое своим */
